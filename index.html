@@ -2,72 +2,82 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>火山ベース・ラストバトル</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>火山ベース・ラストバトル (全画面対応版)</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
         body {
             background-color: #111;
             color: #fff;
             font-family: 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            position: relative;
+            width: 100vw;
+            height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            overflow: hidden;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
         }
-        h1 {
-            margin: 5px 0;
-            font-size: 24px;
-            color: #e74c3c;
-            text-shadow: 0 0 10px rgba(231, 76, 60, 0.5);
-        }
+        /* ゲーム全体のコンテナ（画面いっぱいに広げる） */
         #game-container {
             position: relative;
-            background: #222;
-            border: 4px solid #333;
-            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to bottom, #1a0f0f, #2c1a1a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
         canvas {
             display: block;
-            background: linear-gradient(to bottom, #1a0f0f, #2c1a1a);
+            background: transparent;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
         }
+        /* UIレイヤー */
         #ui-layer {
             position: absolute;
-            top: 10px;
-            left: 10px;
-            right: 10px;
+            top: 15px;
+            left: 15px;
+            right: 15px;
             display: flex;
             justify-content: space-between;
             pointer-events: none;
             font-weight: bold;
             font-size: 16px;
+            z-index: 5;
         }
         .hud-box {
-            background: rgba(0,0,0,0.6);
-            padding: 5px 10px;
-            border-radius: 4px;
+            background: rgba(0,0,0,0.7);
+            padding: 6px 12px;
+            border-radius: 6px;
             border: 1px solid #444;
         }
         #reload-bar-container {
             position: absolute;
-            bottom: 20px;
+            bottom: 110px; /* コントローラーの上に配置 */
             left: 50%;
             transform: translateX(-50%);
-            width: 200px;
-            height: 10px;
+            width: 160px;
+            height: 8px;
             background: #444;
-            border-radius: 5px;
+            border-radius: 4px;
             display: none;
             border: 1px solid #fff;
+            z-index: 5;
         }
         #reload-bar {
             width: 0%;
             height: 100%;
             background: #f1c40f;
-            border-radius: 5px;
-            transition: width 0.1s linear;
+            border-radius: 4px;
         }
         #screen-msg {
             display: none;
@@ -75,43 +85,82 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(0,0,0,0.9);
-            padding: 30px;
-            border-radius: 10px;
+            background: rgba(0,0,0,0.95);
+            padding: 25px;
+            border-radius: 12px;
             text-align: center;
             border: 2px solid #fff;
+            width: 85%;
+            max-width: 350px;
+            z-index: 10;
         }
         #screen-msg h2 {
             margin-top: 0;
-            font-size: 28px;
+            font-size: 26px;
         }
         button {
             background: #e74c3c;
             border: none;
             color: white;
-            padding: 10px 20px;
+            padding: 12px 24px;
             font-size: 16px;
-            border-radius: 5px;
+            border-radius: 6px;
             cursor: pointer;
             margin-top: 15px;
             font-weight: bold;
         }
-        button:hover { background: #c0392b; }
-        .controls-info {
-            margin-top: 10px;
-            font-size: 14px;
-            color: #888;
+        /* 画面最下部に固定するスマホ用コントローラー */
+        #controller {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90vw;
+            max-width: 450px;
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            z-index: 5;
+        }
+        .btn-group {
+            display: flex;
+            gap: 15px;
+        }
+        .btn {
+            background: rgba(50, 50, 50, 0.7);
+            border: 2px solid #666;
+            color: white;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            font-weight: bold;
+            touch-action: none;
+        }
+        .btn:active {
+            background: rgba(100, 100, 100, 0.9);
+        }
+        #btn-shoot {
+            background: rgba(46, 204, 113, 0.8);
+            border-color: #27ae60;
+            width: 85px;
+            height: 65px;
+            border-radius: 14px;
+        }
+        #btn-shoot:active {
+            background: rgba(39, 174, 96, 1);
         }
     </style>
 </head>
 <body>
 
-    <h1>VS FIRE BOSS</h1>
-    
     <div id="game-container">
         <div id="ui-layer">
-            <div class="hud-box" style="color: #e74c3c;">BOSS HP: <span id="boss-hp">10</span></div>
-            <div class="hud-box" id="ammo-display" style="color: #2ecc71;">弾丸: 5 / 5</div>
+            <div class="hud-box" style="color: #e74c3c;">BOSS: <span id="boss-hp">10</span></div>
+            <div class="hud-box" id="ammo-display" style="color: #2ecc71;">弾: 5/5</div>
         </div>
         
         <div id="reload-bar-container">
@@ -124,11 +173,15 @@
             <button onclick="resetGame()">もう一度挑戦</button>
         </div>
 
-        <canvas id="gameCanvas" width="600" height="500"></canvas>
-    </div>
+        <canvas id="gameCanvas" width="400" height="600"></canvas>
 
-    <div class="controls-info">
-        操作: ← → 移動 / スペースキー: 弾丸発射 (残弾0で3秒リロード)
+        <div id="controller">
+            <div class="btn-group">
+                <div class="btn" id="btn-left">←</div>
+                <div class="btn" id="btn-right">→</div>
+            </div>
+            <div class="btn" id="btn-shoot">🚀</div>
+        </div>
     </div>
 
     <script>
@@ -138,6 +191,9 @@
         // ゲーム状態
         let player, boss, bullets, fireballs, particles;
         let keys = {};
+        let touchLeft = false;
+        let touchRight = false;
+        
         let bossHp = 10;
         let maxAmmo = 5;
         let currentAmmo = maxAmmo;
@@ -147,11 +203,40 @@
         let spawnTimer = 0;
         let bossAttackTimer = 0;
 
+        // 画面の自動リサイズ処理
+        function resizeCanvas() {
+            // 画面いっぱいに広げるが、ゲームが見やすくなる比率（縦長）を維持
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            
+            // 基準とする比率 (400x600 なので 2:3)
+            const baseWidth = 400;
+            const baseHeight = 600;
+            const baseRatio = baseWidth / baseHeight;
+            
+            let newWidth = windowWidth;
+            let newHeight = windowWidth / baseRatio;
+            
+            if (newHeight > windowHeight) {
+                newHeight = windowHeight;
+                newWidth = windowHeight * baseRatio;
+            }
+            
+            // Canvasの実際の描画解像度を更新
+            canvas.width = baseWidth;
+            canvas.height = baseHeight;
+            
+            // CSSでの表示サイズを画面ぴったりに調整
+            canvas.style.width = `${newWidth}px`;
+            canvas.style.height = `${newHeight}px`;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', resizeCanvas);
+
         // キーボードイベント
         window.addEventListener('keydown', e => { keys[e.key] = true; });
         window.addEventListener('keyup', e => { keys[e.key] = false; });
-
-        // スペースキーでの単発発射
         window.addEventListener('keydown', e => {
             if (e.key === ' ' || e.key === 'Spacebar') {
                 e.preventDefault();
@@ -159,9 +244,25 @@
             }
         });
 
+        // スマホタッチイベント
+        function setupTouchControls() {
+            const btnLeft = document.getElementById('btn-left');
+            const btnRight = document.getElementById('btn-right');
+            const btnShoot = document.getElementById('btn-shoot');
+
+            btnLeft.addEventListener('touchstart', (e) => { e.preventDefault(); touchLeft = true; });
+            btnLeft.addEventListener('touchend', (e) => { e.preventDefault(); touchLeft = false; });
+            
+            btnRight.addEventListener('touchstart', (e) => { e.preventDefault(); touchRight = true; });
+            btnRight.addEventListener('touchend', (e) => { e.preventDefault(); touchRight = false; });
+
+            btnShoot.addEventListener('touchstart', (e) => { e.preventDefault(); shootBullet(); });
+        }
+
         function init() {
-            player = { x: canvas.width / 2 - 15, y: canvas.height - 40, width: 30, height: 30, speed: 5 };
-            boss = { x: canvas.width / 2 - 25, y: 50, width: 50, height: 40, speed: 3, direction: 1 };
+            // 内部の座標計算は 400x600 の固定値で行うため、リサイズされても難易度が変わりません
+            player = { x: canvas.width / 2 - 20, y: canvas.height - 120, width: 40, height: 40, speed: 5 };
+            boss = { x: canvas.width / 2 - 35, y: 60, width: 70, height: 45, speed: 3, direction: 1 };
             bullets = [];
             fireballs = [];
             particles = [];
@@ -172,6 +273,8 @@
             isGameClear = false;
             spawnTimer = 0;
             bossAttackTimer = 0;
+            touchLeft = false;
+            touchRight = false;
             
             document.getElementById('screen-msg').style.display = 'none';
             document.getElementById('reload-bar-container').style.display = 'none';
@@ -181,10 +284,10 @@
         function updateUI() {
             document.getElementById('boss-hp').innerText = bossHp;
             if (isReloading) {
-                document.getElementById('ammo-display').innerText = "RELOADING...";
+                document.getElementById('ammo-display').innerText = "RELOAD";
                 document.getElementById('ammo-display').style.color = "#f1c40f";
             } else {
-                document.getElementById('ammo-display').innerText = `弾丸: ${currentAmmo} / ${maxAmmo}`;
+                document.getElementById('ammo-display').innerText = `弾:${currentAmmo}/${maxAmmo}`;
                 document.getElementById('ammo-display').style.color = "#2ecc71";
             }
         }
@@ -198,7 +301,7 @@
                     y: player.y,
                     width: 6,
                     height: 15,
-                    speed: 7
+                    speed: 8
                 });
                 currentAmmo--;
                 updateUI();
@@ -218,7 +321,7 @@
             bar.style.width = '0%';
 
             let start = Date.now();
-            let duration = 3000; // 3秒
+            let duration = 3000;
 
             let reloadInterval = setInterval(() => {
                 let elapsed = Date.now() - start;
@@ -235,13 +338,12 @@
             }, 50);
         }
 
-        // エフェクト用パーティクル
         function createExplosion(x, y, color) {
             for (let i = 0; i < 8; i++) {
                 particles.push({
                     x: x, y: y,
-                    vx: (Math.random() - 0.5) * 4,
-                    vy: (Math.random() - 0.5) * 4,
+                    vx: (Math.random() - 0.5) * 5,
+                    vy: (Math.random() - 0.5) * 5,
                     radius: Math.random() * 3 + 1,
                     alpha: 1,
                     color: color
@@ -252,92 +354,86 @@
         function update() {
             if (isGameOver || isGameClear) return;
 
-            // 1. プレイヤー移動
-            if (keys['ArrowLeft'] && player.x > 0) player.x -= player.speed;
-            if (keys['ArrowRight'] && player.x < canvas.width - player.width) player.x += player.speed;
+            // プレイヤー移動
+            if ((keys['ArrowLeft'] || touchLeft) && player.x > 0) player.x -= player.speed;
+            if ((keys['ArrowRight'] || touchRight) && player.x < canvas.width - player.width) player.x += player.speed;
 
-            // 2. ボス移動
+            // ボス移動
             boss.x += boss.speed * boss.direction;
             if (boss.x <= 0 || boss.x >= canvas.width - boss.width) {
                 boss.direction *= -1;
             }
 
-            // 3. 環境火の玉のスポン（上から降ってくるトラップ）
+            // 環境火の玉
             spawnTimer++;
             if (spawnTimer % 35 === 0) {
                 fireballs.push({
                     x: Math.random() * canvas.width,
                     y: 0,
                     vx: 0,
-                    vy: Math.random() * 2 + 2,
-                    radius: 8,
+                    vy: Math.random() * 1.5 + 2.5,
+                    radius: 9,
                     isBossAttack: false
                 });
             }
 
-            // 4. ボスの3方向火の玉攻撃（約1.5秒ごと）
+            // ボスの3方向攻撃
             bossAttackTimer++;
             if (bossAttackTimer % 90 === 0) {
                 let bx = boss.x + boss.width / 2;
                 let by = boss.y + boss.height;
-                // 3方向の速度を設定 (左下、真下、右下)
-                let angles = [-0.5, 0, 0.5]; 
+                let angles = [-0.4, 0, 0.4]; 
                 angles.forEach(angle => {
                     fireballs.push({
                         x: bx,
                         y: by,
                         vx: angle * 3,
                         vy: 4,
-                        radius: 12, // ボスの火の玉は少し大きい
+                        radius: 12,
                         isBossAttack: true
                     });
                 });
             }
 
-            // 5. 弾丸の移動
+            // 弾の移動
             bullets.forEach((b, index) => {
                 b.y -= b.speed;
                 if (b.y < 0) bullets.splice(index, 1);
             });
 
-            // 6. 火の玉の移動
+            // 火の玉の移動
             fireballs.forEach((f, index) => {
                 f.x += f.vx;
                 f.y += f.vy;
                 if (f.y > canvas.height) fireballs.splice(index, 1);
             });
 
-            // 7. パーティクルの更新
+            // パーティクル
             particles.forEach((p, index) => {
                 p.x += p.vx;
                 p.y += p.vy;
-                p.alpha -= 0.02;
+                p.alpha -= 0.03;
                 if (p.alpha <= 0) particles.splice(index, 1);
             });
 
-            // 8. 当たり判定
-            // 弾丸 vs ボス
+            // 当たり判定：弾vsボス
             bullets.forEach((b, bIdx) => {
                 if (b.x > boss.x && b.x < boss.x + boss.width &&
                     b.y > boss.y && b.y < boss.y + boss.height) {
-                    
                     bullets.splice(bIdx, 1);
                     bossHp--;
                     createExplosion(b.x, b.y, '#e74c3c');
                     updateUI();
-
-                    if (bossHp <= 0) {
-                        gameClear();
-                    }
+                    if (bossHp <= 0) gameClear();
                 }
             });
 
-            // 弾丸 vs 火の玉 (迎撃)
+            // 当たり判定：弾vs火の玉
             bullets.forEach((b, bIdx) => {
                 fireballs.forEach((f, fIdx) => {
                     let distX = Math.abs(b.x - f.x);
                     let distY = Math.abs(b.y - f.y);
-                    if (distX < f.radius + 4 && distY < f.radius + 10) {
+                    if (distX < f.radius + 3 && distY < f.radius + 8) {
                         createExplosion(f.x, f.y, '#f39c12');
                         bullets.splice(bIdx, 1);
                         fireballs.splice(fIdx, 1);
@@ -345,14 +441,13 @@
                 });
             });
 
-            // 火の玉 vs プレイヤー (被弾)
+            // 当たり判定：火の玉vsプレイヤー
             fireballs.forEach((f) => {
                 let closestX = Math.max(player.x, Math.min(f.x, player.x + player.width));
                 let closestY = Math.max(player.y, Math.min(f.y, player.y + player.height));
                 let distX = f.x - closestX;
                 let distY = f.y - closestY;
                 let distance = Math.sqrt((distX * distX) + (distY * distY));
-
                 if (distance < f.radius) {
                     triggerGameOver();
                 }
@@ -362,40 +457,32 @@
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // ボスの描画
+            // ボス
             ctx.fillStyle = '#e74c3c';
             ctx.fillRect(boss.x, boss.y, boss.width, boss.height);
-            // ボスの目（不気味さ演出）
             ctx.fillStyle = '#fff';
-            ctx.fillRect(boss.x + 10, boss.y + 15, 8, 8);
-            ctx.fillRect(boss.x + boss.width - 18, boss.y + 15, 8, 8);
+            ctx.fillRect(boss.x + 12, boss.y + 15, 8, 8);
+            ctx.fillRect(boss.x + boss.width - 20, boss.y + 15, 8, 8);
 
-            // プレイヤーの描画
+            // プレイヤー
             ctx.fillStyle = '#3498db';
             ctx.fillRect(player.x, player.y, player.width, player.height);
-            // プレイヤーのシールドライン（ちょっと格好よく）
             ctx.fillStyle = '#00ffff';
             ctx.fillRect(player.x, player.y, player.width, 4);
 
-            // 弾丸の描画
+            // 弾丸
             ctx.fillStyle = '#2ecc71';
-            bullets.forEach(b => {
-                ctx.fillRect(b.x, b.y, b.width, b.height);
-            });
+            bullets.forEach(b => { ctx.fillRect(b.x, b.y, b.width, b.height); });
 
-            // 火の玉の描画
+            // 火の玉
             fireballs.forEach(f => {
                 ctx.beginPath();
                 ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
-                // ボス攻撃はより赤く、環境トラップはオレンジに
                 ctx.fillStyle = f.isBossAttack ? '#ff3300' : '#f39c12';
-                ctx.shadowColor = '#ff6600';
-                ctx.shadowBlur = 10;
                 ctx.fill();
-                ctx.shadowBlur = 0; // リセット
             });
 
-            // パーティクルの描画
+            // パーティクル
             particles.forEach(p => {
                 ctx.save();
                 ctx.globalAlpha = p.alpha;
@@ -411,7 +498,7 @@
             isGameOver = true;
             document.getElementById('msg-title').innerText = "GAME OVER";
             document.getElementById('msg-title').style.color = "#e74c3c";
-            document.getElementById('msg-body').innerText = "火の玉に当たってしまった！リロードの隙に気をつけろ！";
+            document.getElementById('msg-body').innerText = "被弾した！リロード中の動きに注意しよう！";
             document.getElementById('screen-msg').style.display = 'block';
         }
 
@@ -419,13 +506,11 @@
             isGameClear = true;
             document.getElementById('msg-title').innerText = "GAME CLEAR !!";
             document.getElementById('msg-title').style.color = "#2ecc71";
-            document.getElementById('msg-body').innerText = "見事にラスボスを撃破した！君の勝ちだ！";
+            document.getElementById('msg-body').innerText = "ラスボス撃破！おめでとうございます！";
             document.getElementById('screen-msg').style.display = 'block';
         }
 
-        function resetGame() {
-            init();
-        }
+        function resetGame() { init(); }
 
         function gameLoop() {
             update();
@@ -433,7 +518,9 @@
             requestAnimationFrame(gameLoop);
         }
 
-        // 実行
+        // 実行開始
+        resizeCanvas();
+        setupTouchControls();
         init();
         gameLoop();
     </script>
